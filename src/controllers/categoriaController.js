@@ -3,16 +3,27 @@ const categoriaModel = require('../models/categoriaModel');
 const categoriaController = {
     criar: async (req, res) => {
         try {
-            const { nome } = req.body;
-            if (!nome) {
+            const { codigo, descricao } = req.body;
+            if (!codigo || !descricao) {
                 return res.status(400).json({
                     sucesso: false,
-                    mensagem: 'O campo nome é obrigatório!'
+                    mensagem: 'Todos os campos (codigo, descricao) são obrigatórios!'
+                });
+            }
+
+            const codigoNumerico = Number(codigo);
+            if (Number.isNaN(codigoNumerico)) {
+                return res.status(400).json({
+                    sucesso: false,
+                    mensagem: 'O campo codigo deve ser numérico!'
                 });
             }
 
             const categoria = await categoriaModel.create({
-                data: { nome: String(nome).toUpperCase() }
+                data: {
+                    codigo: codigoNumerico,
+                    descricao: String(descricao).toUpperCase()
+                }
             });
 
             return res.status(201).json({
@@ -24,7 +35,7 @@ const categoriaController = {
             if (error.code === 'P2002') {
                 return res.status(409).json({
                     sucesso: false,
-                    mensagem: 'Já existe uma categoria com este nome!'
+                    mensagem: 'Já existe uma categoria com este código!'
                 });
             }
             return res.status(500).json({
@@ -35,7 +46,7 @@ const categoriaController = {
     },
     listar: async (req, res) => {
         try {
-            const categorias = await categoriaModel.findMany();
+            const categorias = await categoriaModel.findMany({ include: { produtos: true } });
             return res.status(200).json({
                 sucesso: true,
                 mensagem: 'Categorias listadas com sucesso',
@@ -52,7 +63,7 @@ const categoriaController = {
     atualizar: async (req, res) => {
         try {
             const id = Number(req.params.id);
-            const { nome } = req.body;
+            const { codigo, descricao } = req.body;
 
             if (Number.isNaN(id)) {
                 return res.status(400).json({
@@ -61,16 +72,29 @@ const categoriaController = {
                 });
             }
 
-            if (!nome) {
+            if (codigo === undefined && !descricao) {
                 return res.status(400).json({
                     sucesso: false,
-                    mensagem: 'O campo nome é obrigatório!'
+                    mensagem: 'Informe codigo e/ou descricao para atualizar!'
                 });
             }
 
+            const data = {};
+            if (codigo !== undefined) {
+                const codigoNumerico = Number(codigo);
+                if (Number.isNaN(codigoNumerico)) {
+                    return res.status(400).json({
+                        sucesso: false,
+                        mensagem: 'O campo codigo deve ser numérico!'
+                    });
+                }
+                data.codigo = codigoNumerico;
+            }
+            if (descricao) data.descricao = String(descricao).toUpperCase();
+
             const categoriaAtualizada = await categoriaModel.update({
                 where: { id: id },
-                data: { nome: String(nome).toUpperCase() }
+                data: data
             });
 
             return res.status(200).json({
@@ -88,7 +112,7 @@ const categoriaController = {
             if (error.code === 'P2002') {
                 return res.status(409).json({
                     sucesso: false,
-                    mensagem: 'Já existe uma categoria com este nome!'
+                    mensagem: 'Já existe uma categoria com este código!'
                 });
             }
             return res.status(500).json({
@@ -117,6 +141,12 @@ const categoriaController = {
                 mensagem: 'Categoria excluída com sucesso!'
             });
         } catch (error) {
+            if (error.code === 'P2003') {
+                return res.status(409).json({
+                    sucesso: false,
+                    mensagem: 'Não é possível excluir: existem produtos vinculados a esta categoria!'
+                });
+            }
             if (error.code === 'P2025') {
                 return res.status(404).json({
                     sucesso: false,

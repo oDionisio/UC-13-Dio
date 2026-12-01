@@ -14,6 +14,13 @@ model Produto {
   quantidade   Int
   preco        Decimal  @db.Decimal(10, 2)
   total        Decimal  @db.Decimal(10, 2)
+
+  // 1ª PARTE DO VÍNCULO: coluna que guarda o número (id) da categoria deste produto
+  categoriaId  Int
+
+  // 2ª PARTE DO VÍNCULO: conecta o campo "categoriaId" desta tabela ao "id" da categoria
+  categoria    Categoria @relation(fields: [categoriaId], references: [id])
+
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
@@ -33,9 +40,13 @@ model Usuario {
 
 model Categoria {
   id           Int      @id @default(autoincrement())
-  nome         String   @unique
+  codigo       Int      @unique
+  descricao    String
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
+
+  // Campo virtual (não cria coluna): lista de produtos da categoria
+  produtos     Produto[]
 
   @@map("categorias")
 }

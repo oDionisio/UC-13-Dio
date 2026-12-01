@@ -3,12 +3,12 @@ const produtoModel = require('../models/produtoModel');
 const produtoController = {
     criarProduto: async (req, res) => {
         try {
-            const { codigo, nome, quantidade, preco } = req.body;
+            const { codigo, nome, quantidade, preco, categoriaId } = req.body;
             //validação simples dos campos obrigatórios
-            if (!codigo || !nome || !quantidade || !preco) {
+            if (!codigo || !nome || !quantidade || !preco || !categoriaId) {
                 return res.status(400).json({
                     sucesso: false,
-                    mensagem: 'Todos os campos (codigo, nome, quantidade, preco) são obrigatórios!'
+                    mensagem: 'Todos os campos (codigo, nome, quantidade, preco, categoriaId) são obrigatórios!'
                 });
             }
 
@@ -17,11 +17,12 @@ const produtoController = {
             const codigoNumerico = Number(codigo);
             const qtde = Number(quantidade);
             const valorPreco = Number(preco);
+            const categoriaIdNumerico = Number(categoriaId);
 
-            if (Number.isNaN(codigoNumerico) || Number.isNaN(qtde) || Number.isNaN(valorPreco)) {
+            if (Number.isNaN(codigoNumerico) || Number.isNaN(qtde) || Number.isNaN(valorPreco) || Number.isNaN(categoriaIdNumerico)) {
                 return res.status(400).json({
                     sucesso: false,
-                    mensagem: 'Os campos codigo, quantidade e preco devem ser numéricos!'
+                    mensagem: 'Os campos codigo, quantidade, preco e categoriaId devem ser numéricos!'
                 });
             }
 
@@ -34,8 +35,10 @@ const produtoController = {
                     nome: nomeMaisculo,
                     quantidade: qtde,
                     preco: valorPreco,
-                    total: valorTotal
-                }
+                    total: valorTotal,
+                    categoriaId: categoriaIdNumerico
+                },
+                include: { categoria: true }
             });
 
             // Retorna a resposta HTTP com o produto criado(201) com o produto salvo
@@ -51,6 +54,12 @@ const produtoController = {
                     mensagem: 'Já existe um produto cadastrado com este código!'
                 });
             }
+            if (error.code === 'P2003') {
+                return res.status(400).json({
+                    sucesso: false,
+                    mensagem: 'A categoria informada (categoriaId) não existe!'
+                });
+            }
             return res.status(500).json({
                 sucesso: false,
                 erro: error.message
@@ -59,7 +68,7 @@ const produtoController = {
     },
     listarProdutos: async (req, res) => {
         try {
-            const produtos = await produtoModel.findMany();
+            const produtos = await produtoModel.findMany({ include: { categoria: true } });
             return res.status(200).json({
                 sucesso: true,
                 mensagem: 'Produtos listados com sucesso',
@@ -76,7 +85,7 @@ const produtoController = {
     atualizar: async (req, res) => {
         try {
             const { codigo } = req.params;
-            const { nome, quantidade, preco } = req.body;
+            const { nome, quantidade, preco, categoriaId } = req.body;
 
             const codigoNumerico = Number(codigo);
             if (Number.isNaN(codigoNumerico)) {
@@ -106,6 +115,14 @@ const produtoController = {
                 });
             }
 
+            const categoriaIdFinal = categoriaId !== undefined ? Number(categoriaId) : produtoAtual.categoriaId;
+            if (Number.isNaN(categoriaIdFinal)) {
+                return res.status(400).json({
+                    sucesso: false,
+                    mensagem: 'O campo categoriaId deve ser numérico!'
+                });
+            }
+
             const totalFinal = Number((qtdeFinal * precoFinal).toFixed(2));
 
             const produtoAtualizado = await produtoModel.update({
@@ -114,8 +131,10 @@ const produtoController = {
                     nome: nome ? String(nome).toUpperCase() : produtoAtual.nome,
                     quantidade: qtdeFinal,
                     preco: precoFinal,
-                    total: totalFinal
-                }
+                    total: totalFinal,
+                    categoriaId: categoriaIdFinal
+                },
+                include: { categoria: true }
             });
 
             return res.status(200).json({
@@ -124,6 +143,12 @@ const produtoController = {
                 produto: produtoAtualizado
             });
         } catch (error) {
+            if (error.code === 'P2003') {
+                return res.status(400).json({
+                    sucesso: false,
+                    mensagem: 'A categoria informada (categoriaId) não existe!'
+                });
+            }
             if (error.code === 'P2025') {
                 return res.status(404).json({
                     sucesso: false,
