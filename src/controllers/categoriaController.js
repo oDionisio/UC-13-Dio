@@ -60,13 +60,38 @@ const categoriaController = {
             });
         }
     },
+    listarId : async (req, res) => {
+        try {
+            const id = Number(req.params.id);
+            const categoria = await categoriaModel.findUnique({
+                where: { id: id },
+                include: { produtos: true }
+            });
+            if (!categoria) {
+                return res.status(404).json({
+                    sucesso: false,
+                    mensagem: 'Categoria não encontrada!'
+                });
+            }
+            return res.status(200).json({
+                sucesso: true,
+                mensagem: 'Categoria encontrada com sucesso',
+                categoria: categoria
+            });
+        } catch (error) {
+            return res.status(500).json({
+                sucesso: false,
+                erro: error.message
+            });
+        }
+    },
     atualizar: async (req, res) => {
         try {
             const id = Number(req.params.id);
             const { codigo, descricao } = req.body;
 
             if (Number.isNaN(id)) {
-                return res.status(400).json({
+                return res.status(40).json({
                     sucesso: false,
                     mensagem: 'O id informado deve ser numérico!'
                 });
@@ -158,7 +183,87 @@ const categoriaController = {
                 erro: error.message
             });
         }
+    },
+    ListarPorCodigo : async (req, res) => {
+        try {
+            const codigo = Number(req.params.codigo);
+            if (Number.isNaN(codigo)) {
+                return res.status(400).json({
+                    sucesso: false,
+                    mensagem: 'O código informado deve ser numérico!'
+                });
+            }
+
+            const categoria = await categoriaModel.findUnique({
+                where: { codigo: codigo },
+                include: { produtos: true }
+            });
+
+            if (!categoria) {
+                return res.status(404).json({
+                    sucesso: false,
+                    mensagem: 'Categoria não encontrada!'
+                });
+            }
+        } catch (error) {
+            return res.status(500).json({
+                sucesso: false,
+                erro: error.message
+            });
+        }
+    },
+    ListarPorNome : async (req, res) => {
+        try {
+            const descricao = req.params.descricao.toUpperCase();
+            const categorias = await categoriaModel.findMany({
+                where: { descricao: { contains: descricao } },
+                include: { produtos: true }
+            });
+
+            if (categorias.length === 0) {
+                return res.status(404).json({
+                    sucesso: false,
+                    mensagem: 'Nenhuma categoria encontrada com a descrição informada!'
+                });
+            }
+            return res.status(200).json({
+                sucesso: true,
+                categorias: categorias
+            });
+        } catch (error) {
+            return res.status(500).json({
+                sucesso: false,
+                erro: error.message
+            });
+        }
+    },
+    listarPorCategoria: async (req, res) => {
+        try {
+            const descricao = req.params.descricao.toUpperCase();
+            const categorias = await categoriaModel.findMany({
+                where: { descricao: { contains: descricao } },
+                include: { produtos: true }
+            });
+
+            if (categorias.length === 0) {
+                return res.status(404).json({
+                    sucesso: false,
+                    mensagem: 'Nenhuma categoria encontrada com a descrição informada!'
+                });
+            }
+
+            return res.status(200).json({
+                sucesso: true,
+                categorias: categorias
+            });
+        } catch (error) {
+            return res.status(500).json({
+                sucesso: false,
+                erro: error.message
+            });
+        }
     }
+
 };
 
 module.exports = categoriaController;
